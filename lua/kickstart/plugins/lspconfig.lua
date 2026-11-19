@@ -73,6 +73,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
             client.server_capabilities.hoverProvider = false
         end
 
+        if client and client.name == "sonarlint.nvim" then
+            client.server_capabilities.textDocumentSync.change = 0
+            local changetracking = vim.lsp._changetracking
+            changetracking.reset_buf(client, event.buf)
+            changetracking.reset(client)
+            changetracking.init(client, event.buf)
+        end
+
         if client and client:supports_method("textDocument/documentHighlight", event.buf) then
             local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
             vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
@@ -234,6 +242,21 @@ require("sonarlint").setup({
         },
     },
     filetypes = { "python", "javascript", "typescript" },
+})
+
+vim.api.nvim_create_autocmd("BufWritePost", {
+    group = vim.api.nvim_create_augroup("sonarlint-on-save", { clear = true }),
+    callback = function(event)
+        for _, client in ipairs(vim.lsp.get_clients({ bufnr = event.buf, name = "sonarlint.nvim" })) do
+            client:notify("textDocument/didChange", {
+                textDocument = {
+                    uri = vim.uri_from_bufnr(event.buf),
+                    version = vim.lsp.util.buf_versions[event.buf] or 0,
+                },
+                contentChanges = { { text = vim.lsp._buf_get_full_text(event.buf) } },
+            }, event.buf)
+        end
+    end,
 })
 
 -- Mdformat plugin
