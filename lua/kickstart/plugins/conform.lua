@@ -14,12 +14,14 @@ require("conform").setup({
             python = true,
             markdown = true,
             go = true,
+            javascript = true,
+            javascriptreact = true,
+            typescript = true,
+            typescriptreact = true,
         }
         if enabled_filetypes[vim.bo[bufnr].filetype] then
             return {
                 timeout_ms = 3000,
-                lsp_fallback = true,
-                lsp_format = "fallback",
             }
         else
             return nil
@@ -34,6 +36,10 @@ require("conform").setup({
         python = { "ruff_organize_imports", "ruff_format" },
         markdown = { "mdformat" },
         go = { "goimports", "gofmt" },
+        javascript = { "prettier" },
+        javascriptreact = { "prettier" },
+        typescript = { "prettier" },
+        typescriptreact = { "prettier" },
     },
     formatters = {
         nix = {
@@ -74,7 +80,7 @@ require("conform").setup({
 })
 
 vim.keymap.set({ "n", "v" }, "<leader>f", function()
-    require("conform").format({ async = true, lsp_format = "fallback" })
+    require("conform").format({ async = true })
 end, { desc = "[F]ormat buffer" })
 
 -- vim: ts=2 sts=2 sw=2 et
