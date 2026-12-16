@@ -162,6 +162,10 @@
       "rev": "714d5512aaec5565d55652480c16c26f8d95645d",
       "src": "https://github.com/rest-nvim/rest.nvim"
     },
+    "review.nvim": {
+      "rev": "d6ae9b0dc515048bf74eb185bbae42c6a507c2a5",
+      "src": "https://github.com/vuki656/review.nvim"
+    },
     "rustaceanvim": {
       "rev": "24958d97c0e2393339e59404ebe7ee687951ea24",
       "src": "https://github.com/mrcjkb/rustaceanvim"
