@@ -74,7 +74,7 @@ require("conform").setup({
             },
         },
         mdformat = {
-            prepend_args = { "--wrap", "79" },
+            prepend_args = { "--wrap", "79", "--number" },
         },
     },
 })
