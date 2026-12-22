@@ -4,6 +4,30 @@ end
 
 vim.pack.add({ gh("vuki656/review.nvim") })
 
+local comment_types = require("review.comment_types")
+local palette = require("review.ui.palette")
+
+local function setup_explain_type()
+    comment_types.TYPES.explain = {
+        label = "Explain",
+        icon = "󰋽",
+        highlight = "ReviewCommentExplain",
+        border_hl = "ReviewInputBorderExplain",
+        title_hl = "ReviewInputTitleExplain",
+        border_focus_hl = "ReviewCommentBorderFocusExplain",
+    }
+    vim.api.nvim_set_hl(0, "ReviewCommentExplain", { fg = palette.special, bold = true, default = true })
+    vim.api.nvim_set_hl(0, "ReviewInputBorderExplain", { fg = palette.special, default = true })
+    vim.api.nvim_set_hl(0, "ReviewInputTitleExplain", { fg = palette.special, bold = true, default = true })
+    vim.api.nvim_set_hl(0, "ReviewCommentBorderFocusExplain", { fg = palette.special, default = true })
+end
+
+setup_explain_type()
+vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("review-explain", { clear = true }),
+    callback = setup_explain_type,
+})
+
 local autoclose = vim.env.REVIEW_AUTOCLOSE == "1"
 local review_dir = vim.uv.os_tmpdir() .. "/nvim-review"
 local opts = {
@@ -53,6 +77,57 @@ if autoclose then
 end
 
 require("review").setup(opts)
+
+local export = require("review.export.markdown")
+local function register_export_label()
+    local i = 1
+    while true do
+        local name, value = debug.getupvalue(export.generate, i)
+        if not name then
+            return false
+        end
+        if name == "type_labels" and type(value) == "table" then
+            value.explain = "EXPLAIN"
+            return true
+        end
+        i = i + 1
+    end
+end
+
+if not register_export_label() then
+    vim.notify("review: could not register EXPLAIN export label", vim.log.levels.ERROR)
+end
+local cycle_order = { "fix", "note", "question", "explain" }
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "review-diff",
+    group = vim.api.nvim_create_augroup("review-change-type", { clear = true }),
+    callback = function(args)
+        vim.keymap.set("n", "t", function()
+            local dv = require("review.ui.diff_view")
+            local current = dv.get()
+            if not current then
+                return
+            end
+            local comment = require("review.state").get_comment_at_line(current.file, vim.api.nvim_win_get_cursor(0)[1])
+            if not comment then
+                vim.notify("No comment at this line", vim.log.levels.WARN)
+                return
+            end
+            local idx = 1
+            for i, key in ipairs(cycle_order) do
+                if key == comment.type then
+                    idx = i
+                    break
+                end
+            end
+            comment.type = cycle_order[(idx % #cycle_order) + 1]
+            dv.render()
+            require("review.ui.comment_list").refresh()
+            vim.notify("Comment type: " .. comment_types.TYPES[comment.type].label, vim.log.levels.INFO)
+        end, { buffer = args.buf, nowait = true, desc = "Cycle comment type" })
+    end,
+})
 
 if autoclose then
     vim.o.title = true
